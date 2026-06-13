@@ -1,0 +1,31 @@
+### Crear pago REST
+POST http://localhost:8080/payments/v1/payments
+Content-Type: application/json
+
+{
+  "externalId": "pay-{{$timestamp}}",
+  "debtorAccount": "001-000123",
+  "creditorAccount": "001-000456",
+  "amount": 1200.50,
+  "currency": "PEN",
+  "description": "Pago de prueba 3Factor"
+}
+
+### Listar pagos REST
+GET http://localhost:8080/payments/v1/payments
+
+### GraphQL mutation
+POST http://localhost:8080/graphql
+Content-Type: application/json
+
+{
+  "query": "mutation { createPayment(input: { externalId: \"gql-pay-001\", debtorAccount: \"001-000123\", creditorAccount: \"001-000456\", amount: \"6400.00\", currency: \"USD\", description: \"Pago GraphQL\" }) { id externalId status amount currency riskScore } }"
+}
+
+### GraphQL query
+POST http://localhost:8080/graphql
+Content-Type: application/json
+
+{
+  "query": "query { payments { id externalId amount currency status riskScore createdAt updatedAt } }"
+}

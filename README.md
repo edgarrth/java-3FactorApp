@@ -264,11 +264,3 @@ mvn spring-boot:run
 # En otra terminal:
 PGPASSWORD=payments psql -h localhost -U payments -d paymentsdb -f infrastructure/datasets/01_seed_payments.sql
 ```
-
-## Notas de diseño
-
-- La base de datos sí es necesaria porque el factor de **Reliable Eventing** requiere persistencia transaccional.
-- El patrón Outbox evita perder eventos si el worker está caído.
-- El worker está dentro del mismo proyecto para simplificar la PoC, pero puede separarse en otro microservicio o desplegarse como Cloud Run Job / Function.
-- REST se mantiene para comandos transaccionales empresariales.
-- GraphQL se incluye para consultas/mutaciones tipo data-query, alineado al enfoque 3Factor de Hasura.

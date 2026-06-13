@@ -15,7 +15,6 @@
     <artifactId>payment-3factor-app</artifactId>
     <version>1.0.0</version>
     <name>payment-3factor-app</name>
-    <description>PoC Java 25 - 3Factor App inspired by Hasura for payment processing</description>
 
     <properties>
         <java.version>25</java.version>

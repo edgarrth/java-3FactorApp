@@ -1,0 +1,7 @@
+{
+  "info": { "name": "Payment 3Factor App PoC", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "item": [
+    { "name": "Create payment", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "http://localhost:8080/payments/v1/payments", "body": { "mode": "raw", "raw": "{\n  \"externalId\": \"postman-pay-001\",\n  \"debtorAccount\": \"001-000123\",\n  \"creditorAccount\": \"001-000456\",\n  \"amount\": 1200.50,\n  \"currency\": \"PEN\",\n  \"description\": \"Pago desde Postman\"\n}" } } },
+    { "name": "List payments", "request": { "method": "GET", "url": "http://localhost:8080/payments/v1/payments" } }
+  ]
+}

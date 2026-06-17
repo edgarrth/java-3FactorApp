@@ -1,0 +1,33 @@
+type Payment {
+  id: ID!
+  externalId: String!
+  debtorAccount: String!
+  creditorAccount: String!
+  amount: String!
+  currency: String!
+  status: PaymentStatus!
+  description: String
+  riskScore: Int
+  createdAt: String!
+  updatedAt: String!
+}
+
+enum PaymentStatus { PENDING APPROVED REJECTED }
+
+input PaymentInput {
+  externalId: String!
+  debtorAccount: String!
+  creditorAccount: String!
+  amount: String!
+  currency: String!
+  description: String
+}
+
+type Query {
+  payments: [Payment!]!
+  payment(id: ID!): Payment
+}
+
+type Mutation {
+  createPayment(input: PaymentInput!): Payment!
+}

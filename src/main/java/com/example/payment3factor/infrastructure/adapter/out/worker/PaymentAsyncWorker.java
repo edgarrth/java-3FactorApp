@@ -5,7 +5,7 @@ import com.example.payment3factor.domain.model.Payment;
 import com.example.payment3factor.infrastructure.adapter.out.persistence.PaymentPersistenceAdapter;
 import com.example.payment3factor.infrastructure.adapter.out.persistence.entity.OutboxEventEntity;
 import com.example.payment3factor.infrastructure.adapter.out.persistence.repository.JpaOutboxRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,16 +19,16 @@ import java.time.OffsetDateTime;
 public class PaymentAsyncWorker {
     private final JpaOutboxRepository outboxRepository;
     private final PaymentPersistenceAdapter paymentPersistenceAdapter;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final int batchSize;
     private final int maxAttempts;
 
-    public PaymentAsyncWorker(JpaOutboxRepository outboxRepository, PaymentPersistenceAdapter paymentPersistenceAdapter, ObjectMapper objectMapper,
+    public PaymentAsyncWorker(JpaOutboxRepository outboxRepository, PaymentPersistenceAdapter paymentPersistenceAdapter, JsonMapper jsonMapper,
                               @Value("${app.async-worker.batch-size:10}") int batchSize,
                               @Value("${app.async-worker.max-attempts:5}") int maxAttempts) {
         this.outboxRepository = outboxRepository;
         this.paymentPersistenceAdapter = paymentPersistenceAdapter;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
         this.batchSize = batchSize;
         this.maxAttempts = maxAttempts;
     }
@@ -41,8 +41,13 @@ public class PaymentAsyncWorker {
 
     private void process(OutboxEventEntity event) {
         try {
-            if (!"PaymentCreated".equals(event.eventType)) return;
-            PaymentCreatedEvent payload = objectMapper.readValue(event.payload, PaymentCreatedEvent.class);
+            if (!"PaymentCreated".equals(event.eventType)) {
+                event.status = "PROCESSED";
+                event.processedAt = OffsetDateTime.now();
+                outboxRepository.save(event);
+                return;
+            }
+            PaymentCreatedEvent payload = jsonMapper.readValue(event.payload, PaymentCreatedEvent.class);
             Payment payment = paymentPersistenceAdapter.findById(payload.paymentId()).orElseThrow();
             int riskScore = calculateRiskScore(payload);
             if (riskScore >= 80) payment.reject(riskScore); else payment.approve(riskScore);

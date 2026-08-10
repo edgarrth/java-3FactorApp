@@ -4,9 +4,9 @@ import com.example.payment3factor.application.port.out.OutboxEventPort;
 import com.example.payment3factor.domain.event.PaymentCreatedEvent;
 import com.example.payment3factor.infrastructure.adapter.out.persistence.entity.OutboxEventEntity;
 import com.example.payment3factor.infrastructure.adapter.out.persistence.repository.JpaOutboxRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -14,11 +14,11 @@ import java.util.UUID;
 @Component
 public class OutboxEventAdapter implements OutboxEventPort {
     private final JpaOutboxRepository repository;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public OutboxEventAdapter(JpaOutboxRepository repository, ObjectMapper objectMapper) {
+    public OutboxEventAdapter(JpaOutboxRepository repository, JsonMapper jsonMapper) {
         this.repository = repository;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     @Override
@@ -29,13 +29,13 @@ public class OutboxEventAdapter implements OutboxEventPort {
             entity.aggregateId = event.paymentId();
             entity.aggregateType = "Payment";
             entity.eventType = "PaymentCreated";
-            entity.payload = objectMapper.writeValueAsString(event);
+            entity.payload = jsonMapper.writeValueAsString(event);
             entity.status = "PENDING";
             entity.attempts = 0;
             entity.nextAttemptAt = OffsetDateTime.now();
             entity.createdAt = OffsetDateTime.now();
             repository.save(entity);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Cannot serialize outbox event", ex);
         }
     }

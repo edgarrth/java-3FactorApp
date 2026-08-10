@@ -4,31 +4,33 @@ Esta carpeta contiene scripts SQL para precargar datos de la PoC.
 
 ## Cuándo ejecutar
 
-Ejecuta los datasets después de levantar PostgreSQL y después de iniciar la aplicación al menos una vez, porque Flyway crea las tablas al arrancar Spring Boot.
+La aplicación usa Flyway para crear las tablas. Por eso el dataset debe cargarse después de que Spring Boot haya arrancado correctamente al menos una vez.
 
-## Uso manual recomendado
+## Uso recomendado: mediante Docker Compose
 
-Desde la raíz del proyecto:
+No necesitas instalar `psql` en el host.
+
+1. Levanta la infraestructura:
 
 ```bash
 cd infrastructure/docker
 docker compose up -d
-cd ../..
+```
+
+2. Desde la raíz del proyecto inicia la aplicación:
+
+```bash
 mvn spring-boot:run
 ```
 
-En otra terminal:
+3. En otra terminal carga los datos usando el servicio `seed-data` definido en el mismo Compose:
 
 ```bash
-PGPASSWORD=payments psql -h localhost -U payments -d paymentsdb -f infrastructure/datasets/01_seed_payments.sql
+cd infrastructure/docker
+docker compose --profile seed run --rm seed-data
 ```
 
-En Windows PowerShell:
-
-```powershell
-$env:PGPASSWORD="payments"
-psql -h localhost -U payments -d paymentsdb -f infrastructure/datasets/01_seed_payments.sql
-```
+El servicio espera a que exista la tabla `payments` y falla con un mensaje claro si Flyway todavía no ha creado el esquema.
 
 ## Datos incluidos
 

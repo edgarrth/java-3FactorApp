@@ -1,7 +1,145 @@
 {
-  "info": { "name": "Payment 3Factor App PoC", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "info": {
+    "name": "Payment 3Factor App PoC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    }
+  ],
   "item": [
-    { "name": "Create payment", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "url": "http://localhost:8080/payments/v1/payments", "body": { "mode": "raw", "raw": "{\n  \"externalId\": \"postman-pay-001\",\n  \"debtorAccount\": \"001-000123\",\n  \"creditorAccount\": \"001-000456\",\n  \"amount\": 1200.50,\n  \"currency\": \"PEN\",\n  \"description\": \"Pago desde Postman\"\n}" } } },
-    { "name": "List payments", "request": { "method": "GET", "url": "http://localhost:8080/payments/v1/payments" } }
+    {
+      "name": "REST",
+      "item": [
+        {
+          "name": "Create payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('paymentId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/v1/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalId\": \"postman-rest-{{$guid}}\",\n  \"debtorAccount\": \"001-000123\",\n  \"creditorAccount\": \"001-000456\",\n  \"amount\": 1200.50,\n  \"currency\": \"PEN\",\n  \"description\": \"Pago REST desde Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List payments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/payments/v1/payments"
+          }
+        },
+        {
+          "name": "Get payment by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/payments/v1/payments/{{paymentId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "GraphQL",
+      "item": [
+        {
+          "name": "Create payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('GraphQL without errors', function () { const b = pm.response.json(); pm.expect(b.errors).to.be.undefined; });",
+                  "const body = pm.response.json();",
+                  "const id = body?.data?.createPayment?.id;",
+                  "if (id) { pm.collectionVariables.set('paymentId', id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation CreatePayment($input: PaymentInput!) { createPayment(input: $input) { id externalId debtorAccount creditorAccount amount currency status description riskScore createdAt updatedAt } }\",\n  \"variables\": {\n    \"input\": {\n      \"externalId\": \"postman-gql-{{$guid}}\",\n      \"debtorAccount\": \"001-000123\",\n      \"creditorAccount\": \"001-000456\",\n      \"amount\": \"6400.00\",\n      \"currency\": \"USD\",\n      \"description\": \"Pago GraphQL desde Postman\"\n    }\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "List payments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query ListPayments { payments { id externalId amount currency status riskScore createdAt updatedAt } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get payment by ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query GetPayment($id: ID!) { payment(id: $id) { id externalId debtorAccount creditorAccount amount currency status description riskScore createdAt updatedAt } }\",\n  \"variables\": {\n    \"id\": \"{{paymentId}}\"\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Actuator health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/actuator/health"
+      }
+    }
   ]
 }

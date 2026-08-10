@@ -112,23 +112,44 @@ payment-3factor-app/
 
 Requisitos:
 
-- Docker Desktop o Docker Engine
+- Docker Desktop o Docker Engine con Docker Compose v2
 - Java 25
 - Maven 3.9.x+
 
+La infraestructura local está completamente declarada en `infrastructure/docker/docker-compose.yml`. No es necesario instalar PostgreSQL, pgAdmin ni `psql` en el host.
+
+> **Importante si ejecutaste una versión anterior de esta PoC:** PostgreSQL 18 cambió la ubicación recomendada de `PGDATA`. El Compose anterior montaba el volumen en `/var/lib/postgresql/data`; el Compose corregido lo monta en `/var/lib/postgresql`. Elimina una sola vez el volumen creado con la configuración anterior antes de levantar nuevamente la infraestructura.
+
 ```bash
 cd infrastructure/docker
+docker compose down -v
 docker compose up -d
 ```
+
+Verifica el estado:
+
+```bash
+docker compose ps
+```
+
+`postgres` debe aparecer como `healthy` y `pgadmin` como `Up`.
 
 Servicios:
 
 | Servicio | URL / Puerto | Credenciales |
 |---|---|---|
-| PostgreSQL | localhost:5432 | payments / payments |
-| pgAdmin | http://localhost:5050 | admin@example.com / admin |
+| PostgreSQL 18.4 | localhost:5432 | payments / payments |
+| pgAdmin 4 9.17 | http://localhost:5050 | admin@example.com / admin |
+
+Los puertos pueden cambiarse sin editar el YAML:
+
+```bash
+POSTGRES_PORT=5433 PGADMIN_PORT=5051 docker compose up -d
+```
 
 ## Ejecutar el proyecto
+
+> **Spring Boot 4:** esta versión usa Jackson 3 (`tools.jackson.*`). El proyecto ya está migrado a `JsonMapper` de Jackson 3 y usa `spring-boot-starter-webmvc` para Spring MVC y `spring-boot-starter-flyway` para habilitar las migraciones Flyway en Spring Boot 4.
 
 Desde la raíz del proyecto:
 
@@ -146,6 +167,11 @@ GraphiQL:
 
 ```text
 http://localhost:8080/graphiql
+```
+
+URL:
+```text
+http://localhost:8080/graphql
 ```
 
 Health check:
@@ -246,21 +272,75 @@ query {
 }
 ```
 
+## Probar GraphQL en Postman
+
+El endpoint GraphQL es:
+
+```text
+POST http://localhost:8080/graphql
+```
+
+Importa la colección incluida en:
+
+```text
+infrastructure/postman/payment-3factor-app.postman_collection.json
+```
+
+La carpeta **GraphQL** de la colección incluye tres requests listos para ejecutar:
+
+1. `Create payment`
+2. `List payments`
+3. `Get payment by ID`
+
+El request `Create payment` genera un `externalId` distinto en cada ejecución usando `{{$guid}}` y guarda automáticamente el `id` retornado en la variable de colección `paymentId`, que luego utiliza `Get payment by ID`.
+
+Si quieres crear el request manualmente en Postman, usa método `POST`, URL `http://localhost:8080/graphql`, header `Content-Type: application/json` y un body **raw / JSON** como este:
+
+```json
+{
+  "query": "mutation CreatePayment($input: PaymentInput!) { createPayment(input: $input) { id externalId amount currency status riskScore } }",
+  "variables": {
+    "input": {
+      "externalId": "gql-manual-001",
+      "debtorAccount": "001-000123",
+      "creditorAccount": "001-000456",
+      "amount": "6400.00",
+      "currency": "USD",
+      "description": "Pago GraphQL"
+    }
+  }
+}
+```
+
+La creación devuelve inicialmente `PENDING`. El worker asíncrono procesa el outbox y, después del intervalo configurado, el pago pasa a `APPROVED` o `REJECTED`. Ejecuta luego `Get payment by ID` o `List payments` para ver el resultado.
+
+También puedes usar GraphiQL en:
+
+```text
+http://localhost:8080/graphiql
+```
+
 ## Datasets
 
 La carpeta `infrastructure/datasets` contiene:
 
-- `01_seed_payments.sql`: pagos de ejemplo precargados.
-- `README.md`: instrucciones de carga automática y manual.
+- `01_seed_payments.sql`: pagos de ejemplo.
+- `README.md`: instrucciones de carga.
 
-Para reiniciar la base y volver a cargar datos:
+El Compose incluye el servicio utilitario `seed-data`, por lo que **no necesitas instalar `psql` en tu máquina**. Primero levanta PostgreSQL y arranca la aplicación para que Flyway cree el esquema:
 
 ```bash
 cd infrastructure/docker
 docker compose up -d
 cd ../..
 mvn spring-boot:run
-
-# En otra terminal:
-PGPASSWORD=payments psql -h localhost -U payments -d paymentsdb -f infrastructure/datasets/01_seed_payments.sql
 ```
+
+Luego, desde otra terminal:
+
+```bash
+cd infrastructure/docker
+docker compose --profile seed run --rm seed-data
+```
+
+El script es idempotente (`ON CONFLICT DO NOTHING`), por lo que puede ejecutarse más de una vez.

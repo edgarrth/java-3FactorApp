@@ -2,8 +2,6 @@
 
 PoC de **3Factor App inspirada en Hasura** aplicada a **payment processing**. El objetivo es demostrar cómo combinar API-first, estado persistente, eventos confiables y procesamiento asíncrono usando Java 25, Spring Boot, PostgreSQL, GraphQL, REST, arquitectura hexagonal y DDD.
 
-> Hasura describe 3Factor App como: **Realtime GraphQL**, **Reliable Eventing** y **Async Serverless**. En esta PoC se implementa con GraphQL/REST como API, PostgreSQL + Outbox para eventing confiable y un worker asíncrono programado que simula el procesamiento serverless.
-
 ## Funcionalidad
 
 La PoC permite crear pagos y procesarlos de forma asíncrona:
@@ -118,22 +116,6 @@ Requisitos:
 
 La infraestructura local está completamente declarada en `infrastructure/docker/docker-compose.yml`. No es necesario instalar PostgreSQL, pgAdmin ni `psql` en el host.
 
-> **Importante si ejecutaste una versión anterior de esta PoC:** PostgreSQL 18 cambió la ubicación recomendada de `PGDATA`. El Compose anterior montaba el volumen en `/var/lib/postgresql/data`; el Compose corregido lo monta en `/var/lib/postgresql`. Elimina una sola vez el volumen creado con la configuración anterior antes de levantar nuevamente la infraestructura.
-
-```bash
-cd infrastructure/docker
-docker compose down -v
-docker compose up -d
-```
-
-Verifica el estado:
-
-```bash
-docker compose ps
-```
-
-`postgres` debe aparecer como `healthy` y `pgadmin` como `Up`.
-
 Servicios:
 
 | Servicio | URL / Puerto | Credenciales |
@@ -167,11 +149,6 @@ GraphiQL:
 
 ```text
 http://localhost:8080/graphiql
-```
-
-URL:
-```text
-http://localhost:8080/graphql
 ```
 
 Health check:
@@ -233,6 +210,11 @@ Respuesta esperada:
 
 ## Request GraphQL
 
+El endpoint GraphQL es:
+```text
+http://localhost:8080/graphql
+```
+
 ### Crear pago
 
 ```graphql
@@ -274,12 +256,6 @@ query {
 
 ## Probar GraphQL en Postman
 
-El endpoint GraphQL es:
-
-```text
-POST http://localhost:8080/graphql
-```
-
 Importa la colección incluida en:
 
 ```text
@@ -293,8 +269,6 @@ La carpeta **GraphQL** de la colección incluye tres requests listos para ejecut
 3. `Get payment by ID`
 
 El request `Create payment` genera un `externalId` distinto en cada ejecución usando `{{$guid}}` y guarda automáticamente el `id` retornado en la variable de colección `paymentId`, que luego utiliza `Get payment by ID`.
-
-Si quieres crear el request manualmente en Postman, usa método `POST`, URL `http://localhost:8080/graphql`, header `Content-Type: application/json` y un body **raw / JSON** como este:
 
 ```json
 {
@@ -314,12 +288,6 @@ Si quieres crear el request manualmente en Postman, usa método `POST`, URL `htt
 
 La creación devuelve inicialmente `PENDING`. El worker asíncrono procesa el outbox y, después del intervalo configurado, el pago pasa a `APPROVED` o `REJECTED`. Ejecuta luego `Get payment by ID` o `List payments` para ver el resultado.
 
-También puedes usar GraphiQL en:
-
-```text
-http://localhost:8080/graphiql
-```
-
 ## Datasets
 
 La carpeta `infrastructure/datasets` contiene:
@@ -327,7 +295,7 @@ La carpeta `infrastructure/datasets` contiene:
 - `01_seed_payments.sql`: pagos de ejemplo.
 - `README.md`: instrucciones de carga.
 
-El Compose incluye el servicio utilitario `seed-data`, por lo que **no necesitas instalar `psql` en tu máquina**. Primero levanta PostgreSQL y arranca la aplicación para que Flyway cree el esquema:
+El Compose incluye el servicio utilitario `seed-data`. Primero levanta PostgreSQL y arranca la aplicación para que Flyway cree el esquema:
 
 ```bash
 cd infrastructure/docker
